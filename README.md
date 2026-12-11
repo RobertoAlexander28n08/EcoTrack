@@ -98,13 +98,13 @@ Estas cuentas se crean solo en desarrollo. En producción, Render solicita crede
 
 Para detener el backend, vuelve a su terminal y presiona `Ctrl+C`.
 
-## Despliegue de demostración (Render + Netlify)
+## Despliegue de demostración (Render)
 
-El frontend estático se publica en Netlify y la API ASP.NET Core con PostgreSQL en Render. El archivo `render.yaml` define un Blueprint de demostración; en Render, crea un Blueprint desde este repositorio y configura los valores solicitados para `BootstrapAdmin__Email`, `BootstrapAdmin__Password` y `Cors__AllowedOrigins`. Usa una contraseña administrativa única y larga. `Jwt__Key` se genera automáticamente y la URL de PostgreSQL se enlaza desde la base creada por Render.
+EcoTrack está publicado en Render: [Abrir la aplicación](https://ecotrack-d80v.onrender.com/). Tanto el frontend estático como la API ASP.NET Core con PostgreSQL se alojan en Render. El archivo `render.yaml` define un Blueprint para la API y la base de datos; en Render, crea un Blueprint desde este repositorio y configura los valores solicitados para `BootstrapAdmin__Email`, `BootstrapAdmin__Password` y `Cors__AllowedOrigins`. Usa una contraseña administrativa única y larga. `Jwt__Key` se genera automáticamente y la URL de PostgreSQL se enlaza desde la base creada por Render.
+
+Después de desplegar la API, crea un sitio estático de Render desde el mismo repositorio con el comando de compilación `npm run build` y el directorio de publicación `dist`. Configura `NODE_VERSION` como `22` y la variable de entorno de compilación `ECOTRACK_API_URL` con la URL HTTPS de la API terminada en `/api` (por ejemplo, `https://ecotrack-api.onrender.com/api`). En la configuración de la API, establece `Cors__AllowedOrigins` con el origen del sitio estático `https://ecotrack-d80v.onrender.com`, sin una ruta final, y vuelve a desplegar la API.
 
 El plan gratuito de Render es solo para pruebas: la API puede entrar en reposo y la base de datos PostgreSQL gratuita expira a los 30 días; los datos se eliminan al terminar el periodo de gracia de 14 días si no se actualiza. No uses este plan para información real o una operación permanente. La base comienza vacía; no se publica la base SQLite local.
-
-Con la API desplegada, crea un sitio Netlify desde el mismo repositorio. Netlify usará `netlify.toml`; configura la variable de entorno de compilación `ECOTRACK_API_URL` con la URL HTTPS de la API terminada en `/api` (por ejemplo, `https://ecotrack-api.onrender.com/api`) y vuelve a desplegar. Después, configura `Cors__AllowedOrigins` en Render con el origen del sitio Netlify, sin una ruta final (por ejemplo, `https://ecotrack-demo.netlify.app`), y despliega la API de nuevo.
 
 La app requiere .NET 10 para el backend y Node.js 22 para compilar el frontend. El login de producción usa la cuenta `BootstrapAdmin` configurada en Render.
 
