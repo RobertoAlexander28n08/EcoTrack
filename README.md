@@ -91,8 +91,8 @@ Para demostrarlo, edita el máximo de un material y confirma que la API rechaza 
 
 | Rol | Usuario | Contraseña local |
 | Admin | `admin@ecotrack.local` | Contraseña generada al configurar Secret Manager |
-| Vecino | `vecino@ecotrack.local` | Contraseña generada al configurar Secret Manager |
-| Reciclador | `reciclador@ecotrack.local` | Contraseña generada al configurar Secret Manager |
+| Vecino | `vecino@ecotrack.local` | EcoTrack!2026 |
+| Reciclador | `reciclador@ecotrack.local` | EcoTrack!2026 |
 
 Estas cuentas se crean solo en desarrollo. En producción, Render solicita credenciales independientes para Bootstrap Admin; no se crean usuarios de demostración.
 
