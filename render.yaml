@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: ecotrack-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/EcoTrack.Api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AllowedHosts
+        value: "*"
+      - key: Database__Provider
+        value: PostgreSQL
+      - key: ConnectionStrings__EcoTrack
+        fromDatabase:
+          name: ecotrack-db
+          property: connectionString
+      - key: Jwt__Key
+        generateValue: true
+      - key: BootstrapAdmin__Email
+        sync: false
+      - key: BootstrapAdmin__Password
+        sync: false
+      - key: Cors__AllowedOrigins
+        sync: false
+
+databases:
+  - name: ecotrack-db
+    databaseName: ecotrack
+    user: ecotrack
+    plan: free

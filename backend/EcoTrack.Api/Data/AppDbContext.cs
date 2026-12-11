@@ -23,15 +23,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<CollectionRequest>().Property(request => request.Quantity).HasPrecision(8, 2);
         builder.Entity<CollectionRequest>().Property(request => request.Material).HasMaxLength(40);
         builder.Entity<CollectionRequest>().Property(request => request.Address).HasMaxLength(120);
-        builder.Entity<CollectionRequest>().Property(request => request.Latitude).HasColumnType("REAL");
-        builder.Entity<CollectionRequest>().Property(request => request.Longitude).HasColumnType("REAL");
+        if (Database.IsSqlite())
+        {
+            builder.Entity<CollectionRequest>().Property(request => request.Latitude).HasColumnType("REAL");
+            builder.Entity<CollectionRequest>().Property(request => request.Longitude).HasColumnType("REAL");
+        }
         builder.Entity<CollectionRequest>().Property(request => request.Description).HasMaxLength(240);
         builder.Entity<CollectionRequest>().Property(request => request.Status).HasMaxLength(20);
 
         builder.Entity<CollectionMaterialRule>().HasIndex(rule => rule.Material).IsUnique();
-        builder.Entity<CollectionMaterialRule>().Property(rule => rule.Material)
-            .HasMaxLength(40)
-            .UseCollation("NOCASE");
+        var materialProperty = builder.Entity<CollectionMaterialRule>().Property(rule => rule.Material)
+            .HasMaxLength(40);
+        if (Database.IsSqlite())
+            materialProperty.UseCollation("NOCASE");
+        else if (Database.IsNpgsql())
+            materialProperty.HasColumnType("citext");
         builder.Entity<CollectionMaterialRule>().Property(rule => rule.MinimumQuantityKg).HasPrecision(6, 2);
         builder.Entity<CollectionMaterialRule>().Property(rule => rule.MaximumQuantityKg).HasPrecision(6, 2);
         builder.Entity<CollectionMaterialRule>().Property(rule => rule.PreparationInstructions).HasMaxLength(240);

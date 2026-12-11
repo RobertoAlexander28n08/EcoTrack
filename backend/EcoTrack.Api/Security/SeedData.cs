@@ -17,11 +17,16 @@ public static class SeedData
     {
         using var scope = services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (database.Database.IsNpgsql())
+            await database.Database.ExecuteSqlRawAsync("CREATE EXTENSION IF NOT EXISTS citext;");
         await database.Database.EnsureCreatedAsync();
-        await EnsureRequestColumnsAsync(database);
-        await EnsureCollectionMaterialRulesTableAsync(database);
+        if (database.Database.IsSqlite())
+        {
+            await EnsureRequestColumnsAsync(database);
+            await EnsureCollectionMaterialRulesTableAsync(database);
+            await EnsureEcoPointRulesTableAsync(database);
+        }
         await SeedCollectionMaterialRulesAsync(database);
-        await EnsureEcoPointRulesTableAsync(database);
         await SeedEcoPointRulesAsync(database);
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();

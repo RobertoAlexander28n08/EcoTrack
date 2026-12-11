@@ -38,20 +38,21 @@ Implementación esencial de control de acceso basado en roles (RBAC): ASP.NET Co
 La API requiere una clave JWT, una cuenta administradora inicial y, en desarrollo, dos cuentas de demostración. Se guardan con **.NET Secret Manager**, fuera del repositorio. Abre PowerShell en la carpeta raíz del proyecto y ejecuta:
 
 ```powershell
-Set-Location "C:\Users\User\Downloads\Nueva carpeta\Nueva carpeta"
+Set-Location "<ruta-a-la-carpeta-del-proyecto>"
 $project = ".\backend\EcoTrack.Api\EcoTrack.Api.csproj"
 $jwtKey = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+$localPassword = [guid]::NewGuid().ToString("N") + "aA1!"
 
 dotnet user-secrets set "Jwt:Key" $jwtKey --project $project
 dotnet user-secrets set "BootstrapAdmin:Email" "admin@ecotrack.local" --project $project
-dotnet user-secrets set "BootstrapAdmin:Password" "EcoTrack!2026" --project $project
+dotnet user-secrets set "BootstrapAdmin:Password" $localPassword --project $project
 dotnet user-secrets set "DemoUsers:ResidentEmail" "vecino@ecotrack.local" --project $project
-dotnet user-secrets set "DemoUsers:ResidentPassword" "EcoTrack!2026" --project $project
+dotnet user-secrets set "DemoUsers:ResidentPassword" $localPassword --project $project
 dotnet user-secrets set "DemoUsers:RecyclerEmail" "reciclador@ecotrack.local" --project $project
-dotnet user-secrets set "DemoUsers:RecyclerPassword" "EcoTrack!2026" --project $project
+dotnet user-secrets set "DemoUsers:RecyclerPassword" $localPassword --project $project
 ```
 
-La contraseña de ejemplo es solo para desarrollo local; no la reutilices ni la uses en producción. La base SQLite `backend/EcoTrack.Api/ecotrack.db` se crea automáticamente al iniciar la API.
+La contraseña local se genera al ejecutar los comandos y se guarda fuera del repositorio con .NET Secret Manager. No la reutilices ni la uses en producción. La base SQLite `backend/EcoTrack.Api/ecotrack.db` se crea automáticamente al iniciar la API.
 
 ### 2. Iniciar el backend
 
@@ -89,13 +90,23 @@ Para demostrarlo, edita el máximo de un material y confirma que la API rechaza 
 ### Cuentas locales de demostración
 
 | Rol | Usuario | Contraseña local |
-| Admin | `admin@ecotrack.local` | `EcoTrack!2026` |
-| Vecino | `vecino@ecotrack.local` | `EcoTrack!2026` |
-| Reciclador | `reciclador@ecotrack.local` | `EcoTrack!2026` |
+| Admin | `admin@ecotrack.local` | Contraseña generada al configurar Secret Manager |
+| Vecino | `vecino@ecotrack.local` | Contraseña generada al configurar Secret Manager |
+| Reciclador | `reciclador@ecotrack.local` | Contraseña generada al configurar Secret Manager |
 
-Estas cuentas y contraseñas son solo para desarrollo local; no las reutilices ni las despliegues.
+Estas cuentas se crean solo en desarrollo. En producción, Render solicita credenciales independientes para Bootstrap Admin; no se crean usuarios de demostración.
 
 Para detener el backend, vuelve a su terminal y presiona `Ctrl+C`.
+
+## Despliegue de demostración (Render + Netlify)
+
+El frontend estático se publica en Netlify y la API ASP.NET Core con PostgreSQL en Render. El archivo `render.yaml` define un Blueprint de demostración; en Render, crea un Blueprint desde este repositorio y configura los valores solicitados para `BootstrapAdmin__Email`, `BootstrapAdmin__Password` y `Cors__AllowedOrigins`. Usa una contraseña administrativa única y larga. `Jwt__Key` se genera automáticamente y la URL de PostgreSQL se enlaza desde la base creada por Render.
+
+El plan gratuito de Render es solo para pruebas: la API puede entrar en reposo y la base de datos PostgreSQL gratuita expira a los 30 días; los datos se eliminan al terminar el periodo de gracia de 14 días si no se actualiza. No uses este plan para información real o una operación permanente. La base comienza vacía; no se publica la base SQLite local.
+
+Con la API desplegada, crea un sitio Netlify desde el mismo repositorio. Netlify usará `netlify.toml`; configura la variable de entorno de compilación `ECOTRACK_API_URL` con la URL HTTPS de la API terminada en `/api` (por ejemplo, `https://ecotrack-api.onrender.com/api`) y vuelve a desplegar. Después, configura `Cors__AllowedOrigins` en Render con el origen del sitio Netlify, sin una ruta final (por ejemplo, `https://ecotrack-demo.netlify.app`), y despliega la API de nuevo.
+
+La app requiere .NET 10 para el backend y Node.js 22 para compilar el frontend. El login de producción usa la cuenta `BootstrapAdmin` configurada en Render.
 
 ## Límites deliberados del Core
 
