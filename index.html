@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7ef">
+  <meta name="description" content="EcoTrack coordina solicitudes de recolección, administración por roles y seguimiento de rutas.">
+  <title>EcoTrack — Reciclaje comunitario</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <section class="panel login-panel" id="login-panel" aria-labelledby="login-title">
+      <div class="brand login-brand"><span class="brand-mark" aria-hidden="true">♻</span><span>EcoTrack<small>RECICLAJE</small></span></div>
+      <h1 id="login-title">Bienvenido de vuelta</h1>
+      <p class="panel-intro">Inicia sesión para gestionar solicitudes y seguir las recolecciones.</p>
+      <form id="login-form" class="form-grid login-form">
+        <div class="field full"><label for="login-email">Correo</label><input id="login-email" name="email" type="email" autocomplete="username" required></div>
+        <div class="field full"><label for="login-password">Contraseña</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="field full"><button class="button" type="submit">Iniciar sesión</button></div>
+      </form>
+      <p class="note">Demo local: las cuentas y contraseñas de prueba están en el README del proyecto.</p>
+    </section>
+    <div id="app-content" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">♻</span>
+        <span>EcoTrack<small>RECICLAJE</small></span>
+      </div>
+      <div class="session-controls"><div class="location" id="session-user">Sesión activa</div><button class="button secondary" id="logout-button" type="button">Cerrar sesión</button></div>
+    </header>
+
+    <section class="hero" aria-labelledby="welcome-title">
+      <div class="hero-copy">
+        <div class="eyebrow">GESTIÓN DE RECOLECCIONES</div>
+        <h1 id="welcome-title">Reciclaje coordinado, paso a paso.</h1>
+        <p>Registra una solicitud, selecciona el punto de recolección y sigue su estado hasta completarse.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">🌱</div>
+    </section>
+
+    <nav class="tabs" id="app-tabs" role="tablist" aria-label="Secciones de EcoTrack">
+      <button class="tab" id="tab-new" data-permission="requests.create" type="button" role="tab" aria-selected="false" aria-controls="panel-new" tabindex="-1" hidden>Nueva solicitud</button>
+      <button class="tab" id="tab-track" data-permission="requests.read" type="button" role="tab" aria-selected="false" aria-controls="panel-track" tabindex="-1" hidden>Seguimiento</button>
+      <button class="tab" id="tab-route" data-permission="routes.read" type="button" role="tab" aria-selected="false" aria-controls="panel-route" tabindex="-1" hidden>Ruta reciclador</button>
+      <button class="tab" id="tab-admin" data-permission="users.read|roles.read|users.create|roles.create|collection-rules.manage" type="button" role="tab" aria-selected="false" aria-controls="panel-admin" tabindex="-1" hidden>Administración</button>
+    </nav>
+
+    <main>
+      <section id="panel-new" class="content" role="tabpanel" aria-labelledby="tab-new" hidden>
+        <div class="panel">
+          <h2>Programa una recolección</h2>
+          <p class="panel-intro">Cuéntanos qué materiales tienes y dónde podemos recogerlos.</p>
+          <form id="request-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="material">Tipo de material</label>
+                <select id="material" name="material" required>
+                  <option value="">Selecciona un material</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="quantity">Cantidad aproximada (kg)</label>
+                <input id="quantity" name="quantity" type="number" min="0.1" max="1000" step="0.1" placeholder="Ej. 3" required>
+                <p class="note" id="material-rule-info" aria-live="polite">Selecciona un material para consultar sus límites e instrucciones.</p>
+              </div>
+              <div class="field full">
+                <span id="request-location-label" class="field-label">Ubicación de recolección</span>
+                <div id="request-location-map" class="request-location-map" role="region" aria-labelledby="request-location-label"></div>
+                <input id="latitude" name="latitude" type="hidden">
+                <input id="longitude" name="longitude" type="hidden">
+                <p class="note" id="request-location-status" aria-live="polite">Haz clic en el mapa para seleccionar el punto. El marcador representa las coordenadas elegidas; no se obtiene automáticamente el nombre de la calle.</p>
+              </div>
+              <div class="field full">
+                <label for="address">Referencia adicional <span style="font-weight:500;color:#718078">(opcional)</span></label>
+                <input id="address" name="address" type="text" maxlength="120" placeholder="Casa esquinera, portón azul, sector…">
+              </div>
+              <div class="field full">
+                <label for="description">Descripción <span style="font-weight:500;color:#718078">(opcional)</span></label>
+                <textarea id="description" name="description" maxlength="240" placeholder="Agrega detalles útiles para el reciclador"></textarea>
+              </div>
+            </div>
+            <div class="form-actions"><button class="button" type="submit">＋ Crear solicitud</button></div>
+            <p class="note">Las coordenadas se guardan con la solicitud. El mapa base utiliza <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.</p>
+          </form>
+        </div>
+        <aside class="side-card">
+          <h3>Así funciona</h3>
+          <ol class="steps">
+            <li><span class="step-num">1</span><span>Registra el material y su ubicación.</span></li>
+            <li><span class="step-num">2</span><span>Consulta el estado de tu solicitud.</span></li>
+            <li><span class="step-num">3</span><span>El reciclador recoge y registra los materiales.</span></li>
+          </ol>
+        </aside>
+      </section>
+
+      <section id="panel-track" class="panel" role="tabpanel" aria-labelledby="tab-track" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>Seguimiento de solicitudes</h2>
+            <p class="panel-intro">Revisa el estado de tus recolecciones.</p>
+          </div>
+          <div class="tracking-summary">
+            <span class="note" id="request-scope"></span>
+            <div id="points-balance-card" class="points-balance-card">
+              <span>Saldo ecológico</span>
+              <strong id="points-balance">0</strong>
+              <small>puntos</small>
+            </div>
+          </div>
+        </div>
+        <div class="request-list" id="request-list" aria-live="polite"></div>
+      </section>
+
+      <section id="panel-route" class="panel" role="tabpanel" aria-labelledby="tab-route" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>Ruta del reciclador</h2>
+            <p class="panel-intro">Paradas asignadas para organizar el recorrido.</p>
+          </div>
+          <span class="badge ready" id="route-status">Lista para iniciar</span>
+        </div>
+        <div class="route-summary">
+          <div class="metric"><strong id="stops-count">0/3</strong>paradas atendidas</div>
+          <div class="metric"><strong id="route-state">Pendiente</strong>estado de la ruta</div>
+        </div>
+        <section class="route-map-section" id="route-map-section" aria-labelledby="route-map-title" hidden>
+          <h3 id="route-map-title">Mapa interactivo de la ruta</h3>
+          <div id="route-map" class="route-map" role="region" aria-label="Mapa de paradas de demostración en Quito"></div>
+          <p class="note" id="route-map-message">Las ubicaciones son aproximadas y solo para demostración; no representan domicilios reales. El mapa base requiere conexión a Internet.</p>
+        </section>
+        <ol class="stop-list" id="stop-list"></ol>
+        <div id="route-actions"></div>
+        <p class="note">Solo los usuarios con permisos de ruta pueden registrar paradas.</p>
+      </section>
+      <section id="panel-admin" class="panel" role="tabpanel" aria-labelledby="tab-admin" hidden>
+        <div class="section-heading"><div><h2>Administración</h2><p class="panel-intro">Gestiona cuentas, roles, permisos y reglas de recolección.</p></div><button class="button secondary" id="refresh-admin" type="button">Actualizar</button></div>
+        <section id="create-user-section" class="admin-section" hidden><h3>Crear usuario</h3>
+          <form id="create-user-form" class="admin-create-form">
+            <label>Nombre<input name="displayName" required minlength="2" maxlength="100"></label>
+            <label>Correo<input name="email" type="email" required></label>
+            <label>Contraseña temporal<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+            <label>Rol inicial<select id="new-user-role" name="role" required></select></label>
+            <button class="button" type="submit">Crear usuario</button>
+          </form>
+        </section>
+        <section id="admin-users-section" class="admin-section" hidden><h3>Usuarios</h3><div id="user-list" class="admin-list"></div></section>
+        <section id="collection-rules-section" class="admin-section" hidden>
+          <h3>Reglas de recolección por material</h3>
+          <p class="panel-intro">Estas reglas se guardan en la base de datos y se validan al crear una solicitud.</p>
+          <form id="create-collection-rule-form" class="admin-create-form">
+            <label>Material<input name="material" required minlength="2" maxlength="40"></label>
+            <label>Cantidad mínima (kg)<input name="minimumQuantityKg" type="number" min="0.1" max="1000" step="0.1" value="0.1" required></label>
+            <label>Cantidad máxima (kg)<input name="maximumQuantityKg" type="number" min="0.1" max="1000" step="0.1" value="1000" required></label>
+            <label>Instrucciones de preparación<input name="preparationInstructions" maxlength="240"></label>
+            <button class="button" type="submit">Agregar regla</button>
+          </form>
+          <div id="collection-rule-list" class="table-scroll"></div>
+        </section>
+        <section id="eco-point-rules-section" class="admin-section" hidden>
+          <h3>Reglas de puntos ecológicos</h3>
+          <p class="panel-intro">Al completar una solicitud se acreditan puntos por kg y, si alcanza el umbral, el bono configurado. Los puntos otorgados quedan guardados en el historial.</p>
+          <div id="eco-point-rule-list" class="table-scroll"></div>
+        </section>
+        <section id="material-report-section" class="admin-section" hidden>
+          <h3>Reporte de recolecciones por material</h3>
+          <p class="panel-intro">Compara las reglas de material y puntos con las solicitudes completadas para resumir kilos y puntos acreditados.</p>
+          <div id="material-report-list" class="table-scroll"></div>
+        </section>
+        <section id="create-role-section" class="admin-section" hidden><h3>Crear rol</h3>
+          <form id="create-role-form" class="admin-create-form">
+            <label>Nombre del rol<input name="name" required minlength="2" maxlength="32"></label>
+            <fieldset class="permission-fieldset"><legend>Permisos</legend><div id="role-permission-options" class="permission-grid"></div></fieldset>
+            <button class="button" type="submit">Crear rol</button>
+          </form>
+        </section>
+        <section id="admin-roles-section" class="admin-section" hidden>
+          <h3>Matriz de roles y permisos</h3>
+          <div id="permission-matrix" class="table-scroll"></div>
+          <h3 class="role-list-title">Administrar roles</h3>
+          <div id="role-list" class="admin-list"></div>
+        </section>
+      </section>
+    </main>
+    <footer>EcoTrack · Autenticación y permisos validados por el backend.</footer>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

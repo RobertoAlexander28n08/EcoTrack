@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+backend/EcoTrack.Api/ecotrack.db
+backend/EcoTrack.Api/ecotrack.db-shm
+backend/EcoTrack.Api/ecotrack.db-wal
+backend/EcoTrack.Api/appsettings.Development.json
